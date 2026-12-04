@@ -51,11 +51,19 @@ impl SheetApp {
     /// Compatibility entry point; updates are managed centrally and never checked in-app.
     pub fn start_update_check(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
-        updates_ui::start(self, false);
+        if crate::channel::stable_services_allowed() {
+            updates_ui::start(self, false);
+        }
     }
 
     /// Compatibility entry point for old command callers; intentionally does nothing.
     pub fn check_for_updates(&mut self) {
+        // Never from the nightly channel: a check would download into, and record in, the stable
+        // app's folders, and an install would replace a Launcher-managed copy.
+        if !crate::channel::stable_services_allowed() {
+            self.message = Some((crate::channel::name().into(), "GridCraft Nightly is updated by ArtCraft Launcher.".into()));
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         updates_ui::start(self, true);
     }
