@@ -6,6 +6,10 @@
 
 use crate::SheetApp;
 
+pub(crate) fn result_releases_link(_app: &SheetApp) -> Option<String> {
+    None
+}
+
 pub(crate) fn start(_app: &mut SheetApp, _manual: bool) {}
 
 pub(crate) fn start_pending_update(_app: &mut SheetApp) {}
