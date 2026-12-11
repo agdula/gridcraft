@@ -35,7 +35,6 @@ craft-nightly = { workspace = true }
 # Same craft-libs revision as the workspace's craft-update and craft-window (see the root
 # Cargo.toml).
 craft-print = { workspace = true }
-craft-update = { workspace = true }
 rfd = { workspace = true }
 arboard = { workspace = true, features = ["image-data"] }
 gridcraft-mcp = { workspace = true }

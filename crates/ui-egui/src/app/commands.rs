@@ -230,10 +230,6 @@ impl SheetApp {
                 self.viewport_commands.push(egui::ViewportCommand::BeginResize(direction));
                 Ok(Json::Null)
             }
-            "app.checkForUpdates" | "help.checkForUpdates" => {
-                self.check_for_updates();
-                Ok(Json::Null)
-            }
             "data.fromClipboard" => self.import_clipboard_text(p),
             "ui.printSettings" => printing::settings(&mut self.printing, p, self.services.printers.as_ref()),
             "ui.printSubmit" => self.submit_print(p.clone()),

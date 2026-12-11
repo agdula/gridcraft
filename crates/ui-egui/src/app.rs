@@ -155,8 +155,6 @@ impl SheetApp {
         // Printing feedback is polled once per frame, here, so hidden windows and logic-only
         // frames still see worker completion. `ui` and the desktop app no longer poll it.
         self.poll_printing(ctx);
-        #[cfg(not(target_arch = "wasm32"))]
-        crate::updates_ui::tick(self, ctx);
         // Files read asynchronously (web file picker, dropped files).
         self.poll_async_opens();
         self.autosave(ctx);
@@ -280,17 +278,12 @@ impl SheetApp {
         ribbon::window_frame(self, &ctx);
         // The update flow and the framework dialogs run once per frame, in the root window.
         if ctx.viewport_id() == egui::ViewportId::ROOT {
-            #[cfg(not(target_arch = "wasm32"))]
-            crate::updates_ui::show(self, &ctx);
             self.run_framework_dialogs(ui);
         }
         self.flush_viewport_commands(&ctx);
         // Requests are admitted in `logic`, for the root viewport, so only its pass issues them.
         if ctx.viewport_id() == egui::ViewportId::ROOT {
             control::issue_screenshots(self, &ctx);
-        }
-        if !ctx.input(|i| i.focused) {
-            // Nothing else to do.
         }
         let now = now_ms();
         self.perf.frame_ms = now - t0;

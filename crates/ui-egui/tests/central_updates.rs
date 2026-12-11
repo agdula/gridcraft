@@ -12,11 +12,8 @@ fn centrally_managed_updates_never_open_a_dialog() {
     session.new_workbook();
     let mut h = common::os_harness(session, egui::os::OperatingSystem::Windows);
     let app = h.state_mut();
-    app.start_update_check();
-    app.check_for_updates();
-    app.start_pending_update();
     for id in ["app.checkForUpdates", "help.checkForUpdates"] {
-        app.run(id, json!({})).unwrap();
+        assert!(app.run(id, json!({})).is_err(), "removed updater command restored: {id}");
     }
     h.run_steps(12);
     for label in ["Check for Updates", "Checking for updates", "Update and Restart", "is available"] {

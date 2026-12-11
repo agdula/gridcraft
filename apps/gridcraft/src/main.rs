@@ -27,7 +27,6 @@ mod logging;
 #[cfg(target_os = "macos")]
 mod native_menu;
 mod nightly_session;
-mod opener;
 mod print;
 mod process_identity;
 mod profile_root;
@@ -94,11 +93,6 @@ impl eframe::App for App {
     fn on_exit(&mut self) {
         print::finish_pending_jobs();
         save_prefs(&self.app);
-        // A ready update installs once the process has exited. The macOS exit below skips
-        // dropping the app, so the helper is started here. A nightly has no updater at all.
-        if gridcraft_ui_egui::channel::stable_services_allowed() {
-            self.app.start_pending_update();
-        }
         // The Nightly session record is finished here: every way of quitting reaches `on_exit`,
         // and on macOS AppKit's terminate ends the process right after it, so nothing after
         // `eframe::run_native` can run there. `finish_once` makes the later call a no-op.
@@ -291,31 +285,10 @@ fn services() -> Services {
             }
             dialog.save_file().and_then(|p| p.to_str().map(str::to_string))
         })),
-        open_url: Some(Box::new(|url: &str| open_with_system(url))),
+        open_url: None, // Personal offline build: no external browser or mail handlers.
         printers: Some(print::discover()),
         print_native: Some(print::submit()),
         ..Default::default()
-    }
-}
-
-/// Opens a URL or file with the system's default application.
-fn open_with_system(target: &str) {
-    // Last line of defence behind `link.open` and the click prompt: the system only ever gets
-    // http, https and mailto addresses.
-    let gridcraft_engine::links::LinkKind::External(target) = gridcraft_engine::links::classify(target) else {
-        log::warn!("refused to open {target:?}: only http, https and mailto links are opened");
-        return;
-    };
-    // By absolute path where the platform has one (#2176): a bare `explorer` would be looked up
-    // in the application's directory first.
-    let env = |key: &str| std::env::var(key).ok();
-    let (system_root, windir) = (env("SystemRoot"), env("windir"));
-    let Some((program, arg)) = opener::opener_command(opener::Os::current(), &target, system_root.as_deref(), windir.as_deref()) else {
-        log::warn!("refused to open {target:?}: it could be read as an option");
-        return;
-    };
-    if let Err(e) = std::process::Command::new(&program).arg(&arg).spawn() {
-        log::warn!("{} {arg}: {e}", program.display());
     }
 }
 
@@ -579,11 +552,6 @@ fn main() -> eframe::Result<()> {
     }
     let mut app = SheetApp::new(session, services());
     app.watch_desktop_theme();
-    // The updater is a stable-only service: a nightly is installed, replaced and updated by the
-    // Launcher, so it never checks for one, never prompts and never writes craft-update's state.
-    if !nightly {
-        app.start_update_check();
-    }
     load_prefs(&mut app);
     // Stamp the startup workbook's author from the persisted user name.
     if app.session.documents().is_empty() {

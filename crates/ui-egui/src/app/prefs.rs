@@ -1,7 +1,4 @@
 use super::{SheetApp, desktop_theme};
-#[cfg(not(target_arch = "wasm32"))]
-use crate::updates_ui;
-
 impl SheetApp {
     /// Runs a command and shows its error in a message box (for menu/ribbon clicks).
     /// Follow the desktop's light/dark choice while the app runs (Linux; the desktop app calls
@@ -46,33 +43,5 @@ impl SheetApp {
             ctx.set_zoom_factor(zoom);
             ctx.request_repaint();
         }
-    }
-
-    /// Compatibility entry point; updates are managed centrally and never checked in-app.
-    pub fn start_update_check(&mut self) {
-        #[cfg(not(target_arch = "wasm32"))]
-        if crate::channel::stable_services_allowed() {
-            updates_ui::start(self, false);
-        }
-    }
-
-    /// Compatibility entry point for old command callers; intentionally does nothing.
-    pub fn check_for_updates(&mut self) {
-        // Never from the nightly channel: a check would download into, and record in, the stable
-        // app's folders, and an install would replace a Launcher-managed copy.
-        if !crate::channel::stable_services_allowed() {
-            self.message = Some((crate::channel::name().into(), "GridCraft Nightly is updated by ArtCraft Launcher.".into()));
-            return;
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        updates_ui::start(self, true);
-    }
-
-    /// Starts the install helper of an update that is ready, so it installs once the process has
-    /// exited (a no-op on the web, and when no update is ready). Call it in `on_exit` when the
-    /// process ends there, since the app is then never dropped.
-    pub fn start_pending_update(&mut self) {
-        #[cfg(not(target_arch = "wasm32"))]
-        updates_ui::start_pending_update(self);
     }
 }
