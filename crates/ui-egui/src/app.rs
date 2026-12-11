@@ -2,7 +2,7 @@
 use super::clock::monotonic_ms;
 use super::clock::now_ms;
 use super::services::{Chrome, Services};
-use super::state::{NoticeKind, OpenWindow, SaveAnswer, SheetView};
+use super::state::{AfterSave, NoticeKind, OpenWindow, PendingSave, SaveAnswer, SaveLossAnswer, SaveRequest, SheetView};
 use super::{
     CellRef, HashMap, INTERFACE_SCALE_MAX, INTERFACE_SCALE_MIN, Json, Notice, Perf, RangeRef, Session, SheetApp, UiRequest, UiState, backstage,
     clamp_interface_scale, clean_error, control, desktop_theme, dialogs, editor, floating_pictures, formula_bar, formula_locale, grid, i18n, json,
@@ -46,6 +46,18 @@ impl SheetApp {
             synthetic_pending: false,
             synthetic_injected_at_pass: None,
             control_rx: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            agents: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            agent_input: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            agent_changed: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            agent_seen: Vec::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            agent_draft: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            agent_seen_draft: None,
             grid: grid::GridState {
                 last_border: "bottom".into(),
                 last_fill: "#FFFF00".into(),
@@ -73,6 +85,9 @@ impl SheetApp {
             chart_cache: Default::default(),
             clipboard_text_at_copy: None,
             cut_text: None,
+            accepted_losses: Default::default(),
+            held_losses: Default::default(),
+            after_save: None,
             tab_run: None,
             macros: macro_ui::MacroUi::default(),
             started: now_ms(),
@@ -135,6 +150,8 @@ impl SheetApp {
         // issues the capture command (after every widget, so a command cannot be missed).
         control::drain_screenshots(self, ctx);
         control::poll(self, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        control::poll_agents(self, ctx);
         // Printing feedback is polled once per frame, here, so hidden windows and logic-only
         // frames still see worker completion. `ui` and the desktop app no longer poll it.
         self.poll_printing(ctx);

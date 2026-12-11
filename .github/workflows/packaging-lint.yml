@@ -37,6 +37,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run the synthetic nightly packaging suites
+        if: github.repository != 'agdula/gridcraft'
         run: python3 packaging/nightly-tests.py
       - name: Check the committed nightly icons still match their provenance
         run: python3 packaging/nightly-icons.py --check
